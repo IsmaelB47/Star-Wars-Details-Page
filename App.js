@@ -1,7 +1,6 @@
-//////////////////////////////////////////////////
-// IMPORTS
-//////////////////////////////////////////////////
+import 'react-native-gesture-handler';
 import 'react-native-reanimated';
+
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -9,30 +8,43 @@ import {
   StyleSheet,
   ActivityIndicator,
   ScrollView,
-  Modal,
   TouchableOpacity,
   TextInput
 } from 'react-native';
 
-// Safe area
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-
-// Swipe gestures
-import {
-  GestureHandlerRootView,
-  Swipeable
-} from 'react-native-gesture-handler';
-
-// Animation
-import Animated, { SlideInLeft, SlideOutRight } from 'react-native-reanimated';
-
-// Network detection
+import { GestureHandlerRootView, Swipeable } from 'react-native-gesture-handler';
+import Animated, { SlideInLeft } from 'react-native-reanimated';
 import NetInfo from "@react-native-community/netinfo";
 
+// Navigation
+import { NavigationContainer, useNavigation } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+
+const Stack = createNativeStackNavigator();
+
 //////////////////////////////////////////////////
-// MAIN APP COMPONENT
+// MAIN APP
 //////////////////////////////////////////////////
 export default function App() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <NavigationContainer>
+          <Stack.Navigator>
+            <Stack.Screen name="Home" component={Home} />
+            <Stack.Screen name="Details" component={PlanetDetails} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+//////////////////////////////////////////////////
+// HOME
+//////////////////////////////////////////////////
+function Home() {
   const [screen, setScreen] = useState('planets');
   const [isConnected, setIsConnected] = useState(true);
 
@@ -46,33 +58,23 @@ export default function App() {
   if (!isConnected) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>
-          No internet connection. Please try again.
-        </Text>
+        <Text>No internet connection</Text>
       </View>
     );
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <SafeAreaView style={{ flex: 1 }}>
-          <View style={styles.container}>
-            
-            {/* Navigation */}
-            <View style={styles.nav}>
-              <NavButton label="Planets" onPress={() => setScreen('planets')} />
-              <NavButton label="Films" onPress={() => setScreen('films')} />
-              <NavButton label="Ships" onPress={() => setScreen('ships')} />
-            </View>
+    <SafeAreaView style={{ flex: 1 }}>
+      <View style={styles.nav}>
+        <NavButton label="Planets" onPress={() => setScreen('planets')} />
+        <NavButton label="Films" onPress={() => setScreen('films')} />
+        <NavButton label="Ships" onPress={() => setScreen('ships')} />
+      </View>
 
-            {screen === 'planets' && <Planets />}
-            {screen === 'films' && <Films />}
-            {screen === 'ships' && <Ships />}
-          </View>
-        </SafeAreaView>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+      {screen === 'planets' && <Planets />}
+      {screen === 'films' && <Films />}
+      {screen === 'ships' && <Ships />}
+    </SafeAreaView>
   );
 }
 
@@ -88,32 +90,14 @@ function NavButton({ label, onPress }) {
 }
 
 //////////////////////////////////////////////////
-// MODAL
-//////////////////////////////////////////////////
-function ConfirmationModal({ visible, text, onClose }) {
-  return (
-    <Modal transparent visible={visible}>
-      <View style={styles.modalContainer}>
-        <View style={styles.modalInner}>
-          <Text style={styles.modalText}>{text}</Text>
-          <Text style={styles.modalButton} onPress={onClose}>
-            Close
-          </Text>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-//////////////////////////////////////////////////
-// PLANETS
+// PLANETS (WITH SWIPE)
 //////////////////////////////////////////////////
 function Planets() {
+  const navigation = useNavigation();
+
   const [data, setData] = useState([]);
-  const [search, setSearch] = useState(""); // ✅ added
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState('');
-  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     fetch('https://www.swapi.tech/api/planets')
@@ -127,19 +111,13 @@ function Planets() {
 
   return (
     <>
-      <Title text="Planets" />
+      <Text style={styles.title}>Planets</Text>
 
-      {/* ✅ SEARCH */}
       <TextInput
+        style={styles.input}
         placeholder="Search..."
         value={search}
         onChangeText={setSearch}
-      />
-
-      <ConfirmationModal
-        visible={visible}
-        text={selected}
-        onClose={() => setVisible(false)}
       />
 
       <ScrollView>
@@ -150,10 +128,16 @@ function Planets() {
           .map(item => (
             <Swipeable
               key={item.uid}
-              onSwipeableOpen={() => {
-                setSelected(item.name);
-                setVisible(true);
-              }}
+              renderRightActions={() => (
+                <TouchableOpacity
+                  style={styles.swipeButton}
+                  onPress={() => {
+                    navigation.navigate("Details", { planet: item });
+                  }}
+                >
+                  <Text style={{ color: 'white' }}>View</Text>
+                </TouchableOpacity>
+              )}
             >
               <Item text={item.name} />
             </Swipeable>
@@ -168,10 +152,8 @@ function Planets() {
 //////////////////////////////////////////////////
 function Films() {
   const [data, setData] = useState([]);
-  const [search, setSearch] = useState(""); // ✅ added
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState('');
-  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     fetch('https://www.swapi.tech/api/films')
@@ -185,19 +167,13 @@ function Films() {
 
   return (
     <>
-      <Title text="Films" />
+      <Text style={styles.title}>Films</Text>
 
-      {/* ✅ SEARCH */}
       <TextInput
+        style={styles.input}
         placeholder="Search..."
         value={search}
         onChangeText={setSearch}
-      />
-
-      <ConfirmationModal
-        visible={visible}
-        text={selected}
-        onClose={() => setVisible(false)}
       />
 
       <ScrollView>
@@ -208,18 +184,7 @@ function Films() {
           })
           .map((item, index) => {
             const title = item.properties?.title || item.title;
-
-            return (
-              <Swipeable
-                key={index}
-                onSwipeableOpen={() => {
-                  setSelected(title);
-                  setVisible(true);
-                }}
-              >
-                <Item text={title} />
-              </Swipeable>
-            );
+            return <Item key={index} text={title} />;
           })}
       </ScrollView>
     </>
@@ -231,10 +196,8 @@ function Films() {
 //////////////////////////////////////////////////
 function Ships() {
   const [data, setData] = useState([]);
-  const [search, setSearch] = useState(""); // ✅ added
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState('');
-  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     fetch('https://www.swapi.tech/api/starships')
@@ -248,19 +211,13 @@ function Ships() {
 
   return (
     <>
-      <Title text="Ships" />
+      <Text style={styles.title}>Ships</Text>
 
-      {/* ✅ SEARCH */}
       <TextInput
+        style={styles.input}
         placeholder="Search..."
         value={search}
         onChangeText={setSearch}
-      />
-
-      <ConfirmationModal
-        visible={visible}
-        text={selected}
-        onClose={() => setVisible(false)}
       />
 
       <ScrollView>
@@ -269,18 +226,40 @@ function Ships() {
             item.name.toLowerCase().includes(search.toLowerCase())
           )
           .map(item => (
-            <Swipeable
-              key={item.uid}
-              onSwipeableOpen={() => {
-                setSelected(item.name);
-                setVisible(true);
-              }}
-            >
-              <Item text={item.name} />
-            </Swipeable>
+            <Item key={item.uid} text={item.name} />
           ))}
       </ScrollView>
     </>
+  );
+}
+
+//////////////////////////////////////////////////
+// DETAILS
+//////////////////////////////////////////////////
+function PlanetDetails({ route }) {
+  const { planet } = route.params;
+
+  const [details, setDetails] = useState(null);
+
+  useEffect(() => {
+    fetch(`https://www.swapi.tech/api/planets/${planet.uid}`)
+      .then(res => res.json())
+      .then(json => setDetails(json.result.properties))
+      .catch(() => setDetails(null));
+  }, []);
+
+  if (!details) return <Loader text="Loading details..." />;
+
+  return (
+    <SafeAreaView style={{ flex: 1, padding: 20 }}>
+      <Text style={styles.title}>{details.name}</Text>
+
+      <Text style={styles.detail}>Climate: {details.climate}</Text>
+      <Text style={styles.detail}>Population: {details.population}</Text>
+      <Text style={styles.detail}>Terrain: {details.terrain}</Text>
+      <Text style={styles.detail}>Gravity: {details.gravity}</Text>
+      <Text style={styles.detail}>Diameter: {details.diameter}</Text>
+    </SafeAreaView>
   );
 }
 
@@ -289,10 +268,7 @@ function Ships() {
 //////////////////////////////////////////////////
 function Item({ text }) {
   return (
-    <Animated.View
-      entering={SlideInLeft.duration(600)}
-      exiting={SlideOutRight.duration(600)}
-    >
+    <Animated.View entering={SlideInLeft.duration(500)}>
       <View style={styles.item}>
         <Text style={styles.itemText}>{text}</Text>
       </View>
@@ -313,89 +289,66 @@ function Loader({ text }) {
 }
 
 //////////////////////////////////////////////////
-// TITLE
-//////////////////////////////////////////////////
-function Title({ text }) {
-  return <Text style={styles.title}>{text}</Text>;
-}
-
-//////////////////////////////////////////////////
-// STYLES (UNCHANGED)
+// STYLES
 //////////////////////////////////////////////////
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 15, backgroundColor: 'ghostwhite' },
-
   nav: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    marginBottom: 10
+    margin: 10
   },
 
   button: {
+    backgroundColor: '#333',
     padding: 10,
-    backgroundColor: 'azure',
-    borderWidth: 1,
-    borderRadius: 4,
-    borderColor: 'slategrey'
+    borderRadius: 5
   },
 
   buttonText: {
-    color: 'slategrey',
-    fontWeight: 'bold'
-  },
-
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center'
+    color: '#fff'
   },
 
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: 'bold',
-    marginBottom: 10
+    margin: 10
+  },
+
+  input: {
+    borderWidth: 1,
+    margin: 10,
+    padding: 10,
+    borderRadius: 5
   },
 
   item: {
+    backgroundColor: '#eee',
     padding: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee'
+    margin: 8,
+    borderRadius: 5
   },
 
   itemText: {
     fontSize: 18
   },
 
-  modalContainer: {
+  detail: {
+    fontSize: 16,
+    marginVertical: 5
+  },
+
+  swipeButton: {
+    backgroundColor: 'red',
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 80,
+    margin: 8,
+    borderRadius: 5
+  },
+
+  center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center'
-  },
-
-  modalInner: {
-    backgroundColor: 'azure',
-    padding: 20,
-    borderWidth: 1,
-    borderColor: 'lightsteelblue',
-    borderRadius: 2,
-    alignItems: 'center'
-  },
-
-  modalText: {
-    fontSize: 16,
-    margin: 5,
-    color: 'slategrey'
-  },
-
-  modalButton: {
-    fontWeight: 'bold',
-    margin: 5,
-    color: 'slategrey'
-  },
-
-  error: {
-    fontSize: 18,
-    color: "red",
-    textAlign: "center"
   }
 });
